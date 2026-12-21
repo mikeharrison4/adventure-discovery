@@ -14,7 +14,7 @@ export function ClarifyPrompt({ candidates, disabled, onPick }: ClarifyPromptPro
         What kind of trip are you after?
       </h2>
       <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-        We weren&apos;t sure which activity you meant. Pick one and we&apos;ll show matching trips.
+        We weren&apos;t sure which activity you meant. Please refine what your ideal trip is or pick an option below to help us show matching trips.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         {candidates.map((activity) => (
