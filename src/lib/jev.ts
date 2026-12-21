@@ -35,8 +35,8 @@ const QUESTIONS = {
       "Level 3 (Moderate) — steady active days for moderately fit travelers.",
       "Level 4 (Moderate-Challenging) — sustained effort requiring good baseline fitness.",
       "Level 5 (Challenging) — strenuous multi-day effort requiring strong fitness.",
-      "Level 6 (Tough) — demanding terrain or altitude requiring serious preparation.",
-      "Level 7 (Extreme) — expedition-grade endurance or technical terrain.",
+      "Level 6 (Challenging-Tough) — demanding terrain or altitude requiring serious preparation.",
+      "Level 7 (Tough) — expedition-grade endurance or technical terrain.",
     ],
   },
   has_hard_constraint: {
