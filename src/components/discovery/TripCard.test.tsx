@@ -6,11 +6,10 @@ import { TripCard } from "./TripCard";
 const match = { trip: trips[0], freeDepartures: [], pills: ["✓ Level 3 Moderate match", "✓ Low exposure (height-friendly)"] };
 
 describe("TripCard", () => {
-  it("shows the trip facts, price and why it matches, and marks it as a sample", () => {
+  it("shows the trip facts, price and why it matches", () => {
     render(<TripCard match={match} />);
 
-    expect(screen.getByRole("heading", { name: "Sea kayaking the Lofoten coast (sample)" })).toBeInTheDocument();
-    expect(screen.getByText("Sample trip")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Sea kayaking the Lofoten coast" })).toBeInTheDocument();
     expect(screen.getByText(/Norway, Europe · 7 nights · Level 3 Moderate/)).toBeInTheDocument();
     expect(screen.getByText("From £1,450")).toBeInTheDocument();
     expect(screen.getByText(/Groups up to 10/)).toBeInTheDocument();

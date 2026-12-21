@@ -178,7 +178,7 @@ Create `CLAUDE.md` at the repo root **first, before any code**, so every session
   
   Verified against the real Jev API on 2026-12-21; all four behave as listed.
 - **Hybrid Deterministic Toggle:** A `"Filter by my free calendar dates"` checkbox listing the mocked busy windows (`busyBlocks` + `formatRange`).
-- **Results:** Trip cards with the "why this matches" pills, a `Sample trip` badge, price, level and highlights; a guardrail notice banner; a "Close matches" section for near-misses showing what differs; and a helpful zero state.
+- **Results:** Trip cards with the "why this matches" pills, price, level and highlights; a guardrail notice banner; a "Close matches" section for near-misses showing what differs; and a helpful zero state.
 - **Progressive Lead-Capture Fallback:** A `SpecialistPrompt` at the bottom of results and on errors, emphasised when `specialistRecommended`. It is simulated: the form posts nowhere and stores nothing, and says so.
 - **Sample-data notice:** The footer reads *"Sample trips for demonstration. Not real MBA availability or prices."*
 - **Tests:** Route and validator tests run in Node. Component tests run in jsdom with `fetch` mocked by `jest.fn`, and assert the exact request bodies (a clarify pick and a calendar toggle send `classification` and no `query`).

@@ -89,7 +89,7 @@ export const trips: MbaTrip[] = [
   trip({
     id: 1,
     slug: "lofoten-coast-sea-kayaking-sample",
-    title: "Sea kayaking the Lofoten coast (sample)",
+    title: "Sea kayaking the Lofoten coast",
     region: "Europe",
     country: "Norway",
     activities: ["Kayaking"],
@@ -104,7 +104,7 @@ export const trips: MbaTrip[] = [
   trip({
     id: 2,
     slug: "croatian-islands-kayaking-sample",
-    title: "Island-hopping kayaking in Croatia (sample)",
+    title: "Island-hopping kayaking in Croatia",
     region: "Europe",
     country: "Croatia",
     activities: ["Kayaking"],
@@ -120,7 +120,7 @@ export const trips: MbaTrip[] = [
   trip({
     id: 3,
     slug: "algarve-sea-stacks-kayaking-sample",
-    title: "Sea-cave and sea-stack kayaking in the Algarve (sample)",
+    title: "Sea-cave and sea-stack kayaking in the Algarve",
     region: "Europe",
     country: "Portugal",
     activities: ["Kayaking"],
@@ -136,7 +136,7 @@ export const trips: MbaTrip[] = [
   trip({
     id: 4,
     slug: "hebrides-sea-kayaking-sample",
-    title: "Hebridean sea kayaking (sample)",
+    title: "Hebridean sea kayaking",
     region: "UK & Ireland",
     country: "Scotland",
     activities: ["Kayaking", "Wildlife Watching"],
@@ -152,7 +152,7 @@ export const trips: MbaTrip[] = [
   trip({
     id: 5,
     slug: "dolomites-high-traverse-sample",
-    title: "High-level traverse of the Dolomites (sample)",
+    title: "High-level traverse of the Dolomites",
     region: "Europe",
     country: "Italy",
     activities: ["Hiking"],
@@ -167,7 +167,7 @@ export const trips: MbaTrip[] = [
   trip({
     id: 6,
     slug: "pyrenees-summit-week-sample",
-    title: "Pyrenees summit week (sample)",
+    title: "Pyrenees summit week",
     region: "Europe",
     country: "Spain",
     activities: ["Hiking"],
@@ -182,7 +182,7 @@ export const trips: MbaTrip[] = [
   trip({
     id: 7,
     slug: "alpine-hut-to-hut-sample",
-    title: "Alpine hut-to-hut circuit (sample)",
+    title: "Alpine hut-to-hut circuit",
     region: "Europe",
     country: "Switzerland",
     activities: ["Hiking"],
@@ -197,7 +197,7 @@ export const trips: MbaTrip[] = [
   trip({
     id: 8,
     slug: "lake-district-fell-walking-sample",
-    title: "Lake District fell walking weekend (sample)",
+    title: "Lake District fell walking weekend",
     region: "UK & Ireland",
     country: "England",
     activities: ["Hiking"],
@@ -213,7 +213,7 @@ export const trips: MbaTrip[] = [
   trip({
     id: 9,
     slug: "julian-alps-snowshoe-sample",
-    title: "Snowshoeing in the Julian Alps (sample)",
+    title: "Snowshoeing in the Julian Alps",
     region: "Europe",
     country: "Slovenia",
     activities: ["Snowshoeing"],
@@ -228,7 +228,7 @@ export const trips: MbaTrip[] = [
   trip({
     id: 10,
     slug: "lapland-snowshoe-wildlife-sample",
-    title: "Lapland snowshoe and wildlife break (sample)",
+    title: "Lapland snowshoe and wildlife break",
     region: "Europe",
     country: "Finland",
     activities: ["Snowshoeing", "Wildlife Watching"],
@@ -244,7 +244,7 @@ export const trips: MbaTrip[] = [
   trip({
     id: 11,
     slug: "tuscany-gravel-cycling-sample",
-    title: "Gravel cycling through Tuscany (sample)",
+    title: "Gravel cycling through Tuscany",
     region: "Europe",
     country: "Italy",
     activities: ["Cycling"],
@@ -259,7 +259,7 @@ export const trips: MbaTrip[] = [
   trip({
     id: 12,
     slug: "slovenia-hike-raft-canyon-sample",
-    title: "Hike, raft and canyon in Slovenia (sample)",
+    title: "Hike, raft and canyon in Slovenia",
     region: "Europe",
     country: "Slovenia",
     activities: ["Multi Activity", "Hiking", "Rafting", "Canyoning"],
@@ -274,7 +274,7 @@ export const trips: MbaTrip[] = [
   trip({
     id: 13,
     slug: "zambezi-rafting-sample",
-    title: "White-water rafting on the Zambezi (sample)",
+    title: "White-water rafting on the Zambezi",
     region: "Africa",
     country: "Zambia",
     activities: ["Rafting"],
@@ -289,7 +289,7 @@ export const trips: MbaTrip[] = [
   trip({
     id: 14,
     slug: "annapurna-foothills-trek-sample",
-    title: "Trekking the Annapurna foothills (sample)",
+    title: "Trekking the Annapurna foothills",
     region: "Asia",
     country: "Nepal",
     activities: ["Hiking"],
@@ -304,7 +304,7 @@ export const trips: MbaTrip[] = [
   trip({
     id: 15,
     slug: "pantanal-wildlife-sample",
-    title: "Wildlife safari in the Pantanal (sample)",
+    title: "Wildlife safari in the Pantanal",
     region: "South America",
     country: "Brazil",
     activities: ["Wildlife Watching"],

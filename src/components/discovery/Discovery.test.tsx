@@ -89,7 +89,7 @@ describe("Discovery", () => {
     expect(await screen.findByRole("heading", { name: "2 trips match" })).toBeInTheDocument();
     expect(requestBody(0)).toEqual({ query: chip, filterByCalendar: false });
     expect(searchBox()).toHaveValue(chip);
-    expect(screen.getByText("Sea kayaking the Lofoten coast (sample)")).toBeInTheDocument();
+    expect(screen.getByText("Sea kayaking the Lofoten coast")).toBeInTheDocument();
     expect(screen.queryByText(/sea-cave and sea-stack/i)).not.toBeInTheDocument();
     expect(screen.getAllByText("✓ Kayaking")).toHaveLength(2);
     expect(screen.getAllByText("✓ Europe")).toHaveLength(2);
@@ -129,7 +129,7 @@ describe("Discovery", () => {
     respond(matchResponse(vague, { activity: "cycling" }));
     await user.click(screen.getByRole("button", { name: "Cycling" }));
 
-    expect(await screen.findByText("Gravel cycling through Tuscany (sample)")).toBeInTheDocument();
+    expect(await screen.findByText("Gravel cycling through Tuscany")).toBeInTheDocument();
     expect(requestBody(1)).toEqual({ classification: vague, activity: "cycling", filterByCalendar: false });
     expect(requestBody(1)).not.toHaveProperty("query");
   });
@@ -158,12 +158,12 @@ describe("Discovery", () => {
     await user.click(findTripsButton());
     respond(matchResponse(vague, { activity: "cycling" }));
     await user.click(await screen.findByRole("button", { name: "Cycling" }));
-    await screen.findByText("Gravel cycling through Tuscany (sample)");
+    await screen.findByText("Gravel cycling through Tuscany");
 
     respond(matchResponse(vague, { activity: "cycling", filterByCalendar: true }));
     await user.click(calendarCheckbox());
 
-    await screen.findByText("Gravel cycling through Tuscany (sample)");
+    await screen.findByText("Gravel cycling through Tuscany");
     expect(requestBody(2)).toEqual({ classification: vague, activity: "cycling", filterByCalendar: true });
   });
 
@@ -188,7 +188,7 @@ describe("Discovery", () => {
     await user.click(findTripsButton());
     respond(matchResponse(vague, { activity: "cycling" }));
     await user.click(await screen.findByRole("button", { name: "Cycling" }));
-    await screen.findByText("Gravel cycling through Tuscany (sample)");
+    await screen.findByText("Gravel cycling through Tuscany");
 
     respond(matchResponse(kayak));
     await user.clear(searchBox());
@@ -211,7 +211,7 @@ describe("Discovery", () => {
 
     expect(await screen.findByRole("heading", { name: "No exact matches" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "We couldn't find a safe match. Want a specialist to help?" })).toBeInTheDocument();
-    expect(screen.getByText("Pyrenees summit week (sample)")).toBeInTheDocument();
+    expect(screen.getByText("Pyrenees summit week")).toBeInTheDocument();
     expect(screen.getAllByText("In Europe, outside the region you asked for")).toHaveLength(2);
   });
 

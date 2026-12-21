@@ -25,7 +25,7 @@ Next.js (App Router) + TypeScript prototype using TypeSafe's Jev (`typesafe/jev-
 - `/api/match` validates every request with `parseMatchRequest` (query capped at `MAX_QUERY_LENGTH = 300`, body at `MAX_BODY_LENGTH`) and rebuilds the object. Never pass client input to the matcher unvalidated.
 - The route never returns raw Jev output, env names or upstream error detail: log server-side, return a generic message. If Jev fails, show an error. Never fall back to browsing without Jev, because that skips the exposure guardrail.
 - Client code may only `import type` from `src/lib/jev.ts` and `src/lib/matcher.ts`, which are server-side. Don't import them at runtime from components.
-- Every trip card shows the "Sample trip" badge, and the footer keeps the sample-data note.
+- Trip cards have no per-card sample badge and titles have no "(sample)" suffix (both removed by the user's choice). The page footer note ("Sample trips for demonstration…") and the sample-data comment at the top of `src/data/trips.ts` are what mark the data as invented. Keep both.
 - The specialist lead-capture form is simulated. It must not send or store anything.
 - Server state goes through React Query hooks (`useMatch`). Component tests mock `fetch` with `jest.fn`, use role-based queries, and assert the request body.
 
