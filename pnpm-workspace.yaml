@@ -1,3 +1,10 @@
 minimumReleaseAge: 10080
 overrides:
+  # Next 15 pins a vulnerable PostCSS (8.4.31).
   "next>postcss": 8.5.35
+  # Jest 30 ships vulnerable glob/minimatch. Scoped to Jest's own packages so ESLint is untouched.
+  "@jest/reporters>glob": 14.0.9
+  "jest-config>glob": 14.0.9
+  "jest-runtime>glob": 14.0.9
+  "test-exclude>glob": 14.0.9
+  "test-exclude>minimatch": 11.0.13

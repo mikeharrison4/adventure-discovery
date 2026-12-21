@@ -30,12 +30,12 @@ Next.js (App Router) + TypeScript prototype using TypeSafe's Jev (`typesafe/jev-
 - Scaffold and run tools with `pnpm dlx` / `pnpm exec`, not `npx`.
 - Next.js is pinned to the established 15.5.x line (exact version, no `^`). Don't upgrade to Next 16 or use experimental flags (`cacheComponents`, `partialPrefetching`) without updating `PLAN.md` first. Patch bumps within 15.5.x are fine once they clear the 7-day release age.
 - ESLint stays on 9 because `eslint-config-next` doesn't support 10 yet.
-- `pnpm-workspace.yaml` overrides `next>postcss` to a patched version, because Next 15 pins a vulnerable PostCSS (8.4.31). Don't remove the override. Run `pnpm audit` after any dependency change; it must report no known vulnerabilities.
+- `pnpm-workspace.yaml` overrides `next>postcss` (Next 15 pins a vulnerable 8.4.31) and Jest's `glob`/`minimatch` (Jest 30 ships vulnerable versions) to patched versions. The Jest overrides are scoped to Jest's own packages so ESLint is untouched. Don't remove them; recheck with `pnpm audit` after bumping Next or Jest. Run `pnpm audit` after any dependency change; it must report no known vulnerabilities.
 
 ## Code style
 - Concise code, no speculative abstractions.
 - Prefer editing existing files over creating new ones.
-- Colocated Jest + React Testing Library tests.
+- Colocated Jest tests (`*.test.ts` next to the file), run with `pnpm test`. React Testing Library and jsdom arrive with the UI in Step 5.
 - Transform API shapes before they reach UI components.
 
 ## Commits
