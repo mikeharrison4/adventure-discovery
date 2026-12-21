@@ -5,7 +5,8 @@ Next.js (App Router) + TypeScript prototype using TypeSafe's Jev (`typesafe/jev-
 - Jev is used only for classification and gating (`choice`, `score`, `noul`). Never use a generative LLM at runtime. Prices, durations and itineraries come only from `src/data/trips.ts`.
 - All filtering, safety exclusion, calendar overlap and near-miss logic is deterministic TypeScript in `src/lib/matcher.ts`.
 - Jev `choice` keys are immutable. Translate them to MBA tags only via `src/lib/jev-mapper.ts`; never use raw Jev keys in the UI or catalog.
-- `MbaTrip` follows the real Much Better Adventures structure: multi-tag `activities`, 1–7 `level`, `nights`, `departures`, `safetyNotes`.
+- `MbaTrip` follows the Much Better Adventures structure: multi-tag `activities`, 1–7 `level`, `nights`, `departures`, `safetyNotes`.
+- `src/data/trips.ts` is sample data. Never present it as real MBA inventory, and don't copy real MBA names, IDs, prices, reviews, descriptions or images into the repo without MBA's permission.
 
 ## Thresholds (named constants; change only with a plan update)
 - Activity confidence `< 0.65` → `mode: "clarify"` with the top 2 candidates.

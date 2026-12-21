@@ -4,7 +4,7 @@ Build a lean, working Next.js (App Router) + TypeScript prototype using **TypeSa
 
 ## Core Design Principles
 - **Right tool for each layer:** Use **Jev** strictly for fast, confidence-scored intent classification and safety/constraint gating (`choice`, `score`, `noul`). Use **deterministic TypeScript** for catalog filtering, safety exclusions, calendar overlap checks, and near-miss fallbacks. Do NOT use a generative LLM at runtime so trip prices, durations, and itineraries are never hallucinated.
-- **Authentic MBA domain modeling:** Model the trip catalog (`MbaTrip`) on Much Better Adventures' real product structure—including multi-tag `activities`, their real **1–7 difficulty `level` scale**, `nights`, `departures`, and `safetyNotes` (`hasHighExposure`, `remoteMedicalAccess`, `dietarySupported`).
+- **MBA-shaped domain modeling:** Model the trip catalog (`MbaTrip`) on Much Better Adventures' product structure—including multi-tag `activities`, their **1–7 difficulty `level` scale**, `nights`, `departures`, and our own `safetyNotes` (`hasHighExposure`, `remoteMedicalAccess`, `dietarySupported`). The schema mirrors MBA's, but the trips are **sample data**, not real MBA inventory.
 - **Decoupled intent taxonomy:** Keep Jev's internal `choice` keys stable and translate them to MBA catalog tags through a typed adapter layer (`src/lib/jev-mapper.ts`) so coarse user intents map cleanly to granular trip tags.
 - **Customer-first UX:** Keep the UI focused purely on real traveler value—eliminating blank-canvas friction, explaining *why* a trip fits via deterministic trust badges, and turning low confidence or zero-match states into helpful product paths rather than dead ends.
 - **Security hygiene:** Never expose `OPENROUTER_API_KEY` on the client; keep it in `.env.local` and verify `.env.local` and `.claude/settings.local.json` are excluded in `.gitignore` (currently only `.idea` and `.claude` are listed, so add `.env.local`, `node_modules` and `.next`).
@@ -20,7 +20,8 @@ Create `CLAUDE.md` at the repo root **first, before any code**, so every session
   - Jev is used only for classification and gating (`choice`, `score`, `noul`). Never use a generative LLM at runtime. Prices, durations and itineraries come only from `src/data/trips.ts`.
   - All filtering, safety exclusion, calendar overlap and near-miss logic is deterministic TypeScript in `src/lib/matcher.ts`.
   - Jev `choice` keys are immutable. Translate them to MBA tags only via `src/lib/jev-mapper.ts`; never use raw Jev keys in the UI or catalog.
-  - `MbaTrip` follows the real MBA structure: multi-tag `activities`, 1–7 `level`, `nights`, `departures`, `safetyNotes`.
+  - `MbaTrip` follows the MBA structure: multi-tag `activities`, 1–7 `level`, `nights`, `departures`, `safetyNotes`.
+  - `src/data/trips.ts` is sample data. Never present it as real MBA inventory, and don't copy real MBA names, IDs, prices, reviews, descriptions or images into the repo without MBA's permission.
 - **Thresholds (named constants; change only with a plan update)**
   - Activity confidence `< 0.65` → `mode: "clarify"` with the top 2 candidates.
   - Region confidence `< 0.60` → ignore region.
@@ -116,8 +117,8 @@ Create `CLAUDE.md` at the repo root **first, before any code**, so every session
   - Any question can come back as `{ "type": "refusal" }`, or be missing or an unknown key. The client returns `null` for that field so the matcher treats it as "not answered" (e.g. `activity: null` → clarify).
   - `classifyQuery()` returns a clean `JevClassification` (`activity`, `region`, `level`, `hardConstraint`), so raw API shapes never reach the matcher or UI. Errors throw `JevError` (with the HTTP status when there is one).
 
-## Step 3: Real MBA Trip Catalog (`src/data/trips.ts`) & Mock Calendar (`src/data/calendar.ts`)
-- Create `src/data/trips.ts` with 12–15 real Much Better Adventures trips using their actual domain structure:
+## Step 3: Sample MBA-Shaped Trip Catalog (`src/data/trips.ts`) & Mock Calendar (`src/data/calendar.ts`)
+- Create `src/data/trips.ts` with 12–15 invented sample trips (real places, fictional trips; no real MBA names, IDs, URLs, prices or reviews) using MBA's domain structure. Coverage is designed to exercise the starter chips, the safety guardrail, the clarify branch and the calendar near-miss:
   ```typescript
   export type MbaRegion = 'Europe' | 'UK & Ireland' | 'Asia' | 'Africa' | 'North America' | 'South America' | 'Central America' | 'Oceania';
   export type MbaActivity = 'Hiking' | 'Kayaking' | 'Multi Activity' | 'Cycling' | 'Snowshoeing' | 'Wildlife Watching' | 'Rafting' | 'Canyoning';
@@ -129,19 +130,16 @@ Create `CLAUDE.md` at the repo root **first, before any code**, so every session
   }
 
   export interface MbaTrip {
-    id: number; // Real MBA product ID (e.g. 8226)
+    id: number; // Our own sample ID, not an MBA product ID
     slug: string;
     title: string;
-    url: string;
     region: MbaRegion;
     country: string;
     activities: MbaActivity[];
     level: 1 | 2 | 3 | 4 | 5 | 6 | 7; // Real MBA 1–7 difficulty scale
     levelLabel: string;
     nights: number;
-    fromPriceGbp: number;
-    rating: number;
-    reviewCount: number;
+    fromPriceGbp: number; // cheapest departure
     maxGroupSize: number;
     accommodationSummary: string;
     highlights: string[];
@@ -172,3 +170,4 @@ Create `CLAUDE.md` at the repo root **first, before any code**, so every session
   4. *"❄️ Beginner-friendly winter snow adventure"* (Level 1–2 score + Snowshoeing)
 - **Hybrid Deterministic Toggle:** Add a `"Filter by my free calendar dates"` checkbox next to the search button displaying the mocked busy windows.
 - **Progressive Lead-Capture Fallback:** When `specialistRecommended` is true (or as an optional CTA at the bottom of results), include a lightweight inline email/question prompt (*"Want an Adventure Specialist to confirm suitability?"*) simulating high-intent Activate/Engagement lead capture.
+- **Sample-data notice:** Show a visible footer note: *"Sample trips for demonstration. Not real MBA availability or prices."*
