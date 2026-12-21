@@ -43,9 +43,11 @@ Create `CLAUDE.md` at the repo root **first, before any code**, so every session
 
 ---
 
-## Step 1: Project Setup & Jev API Client (`src/lib/jev.ts`)
+## Step 1: Project Setup
 - Initialize Next.js (App Router) + TypeScript + Tailwind CSS (clean, mobile-first layout).
 - Update `.gitignore` to include `.env.local`, `node_modules` and `.next` alongside `.idea` and `.claude`.
+
+## Step 2: Jev API Client (`src/lib/jev.ts`)
 - Build a server-side client calling OpenRouter's Decisions API via `fetch`:
   - **Endpoint:** `POST https://openrouter.ai`
   - **Headers:** `Authorization: Bearer ${process.env.OPENROUTER_API_KEY}`, `Content-Type: application/json`
@@ -107,7 +109,7 @@ Create `CLAUDE.md` at the repo root **first, before any code**, so every session
   - `score` returns a `0`-indexed weighted average (`0` to `6`), so map `Math.round(score) + 1` to align with MBA's `1`–`7` `level` field.
   - `noul` returns `noul` (`0.0` to `1.0` probability, with no separate `.confidence` field; values near `0.5` are uncertain, `>= 0.7` indicates a strong constraint trigger).
 
-## Step 2: Real MBA Trip Catalog (`src/data/trips.ts`) & Mock Calendar (`src/data/calendar.ts`)
+## Step 3: Real MBA Trip Catalog (`src/data/trips.ts`) & Mock Calendar (`src/data/calendar.ts`)
 - Create `src/data/trips.ts` with 12–15 real Much Better Adventures trips using their actual domain structure:
   ```typescript
   export type MbaRegion = 'Europe' | 'UK & Ireland' | 'Asia' | 'Africa' | 'North America' | 'South America' | 'Central America' | 'Oceania';
@@ -146,7 +148,7 @@ Create `CLAUDE.md` at the repo root **first, before any code**, so every session
   ```
 - Create `src/data/calendar.ts` with 2–3 hardcoded "User Busy Blocks" (e.g., `2027-07-10` to `2027-07-18`: *"Family Summer Break"*, `2027-09-04` to `2027-09-11`: *"Work Offsite"*).
 
-## Step 3: Adapter, Deterministic Matching & Guardrail Engine (`src/lib/matcher.ts`)
+## Step 4: Adapter, Deterministic Matching & Guardrail Engine (`src/lib/matcher.ts`)
 - **Taxonomy Adapter (`src/lib/jev-mapper.ts`):** Map Jev's immutable intent keys (`water_sports`, `hiking`, etc.) to MBA's catalog tags (`['Kayaking', 'Rafting']`, `['Hiking']`, etc.) and region values (`europe` -> `'Europe'`, etc.).
 - **Confidence Gate (`activity.confidence < 0.65`):** Do NOT guess trips silently. Return `mode: "clarify"` with Jev's top 2 `choice` probability candidates so the user can pick one in a single click (immediately re-filtering with that chosen category).
 - **Safety / Constraint Guardrail (`has_hard_constraint.noul >= 0.70`):** Deterministically exclude trips where `safetyNotes.hasHighExposure === true` and add a clear reassurance badge (`✓ Filtered out steep/exposed routes`). Only trigger `specialistRecommended: true` if `0` safe matches remain (or offer an optional footer CTA for nuanced medical/family questions).
@@ -155,7 +157,7 @@ Create `CLAUDE.md` at the repo root **first, before any code**, so every session
 - **Dynamic "Why This Matches You" Pills:** Attach deterministic trust badges to each returned trip card (e.g. `✓ Fits your free dates (15–18 Jul)`, `✓ Low exposure (height-friendly)`, `✓ Level 3 Moderate match`).
 - **Near-Miss Zero-Results Recovery:** If strict filtering returns `0` exact matches, deterministically relax one constraint at a time (e.g. trips matching activity/level outside free calendar dates, or matching region with adjacent difficulty) and label each near-miss clearly with what differs.
 
-## Step 4: Guided Hybrid UI (`src/app/page.tsx` + `/api/match`)
+## Step 5: Guided Hybrid UI (`src/app/page.tsx` + `/api/match`)
 - **Guided Free-Text + Quick-Start Chips:** Render a conversational search input with helpful placeholder copy plus **4 clickable starter chips** that populate and run realistic scenarios:
   1. *"🌊 Relaxed coastal kayaking in Europe, scared of heights"* (high confidence + `has_hard_constraint` safety exclusion + trust pills)
   2. *"🏔️ Challenging 5-day mountain trek in Europe, high fitness"* (high-difficulty Level 5 matching)
