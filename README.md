@@ -38,6 +38,8 @@ I wanted to pick a problem I would genuinely run into myself. When I browse for 
 
 Standard dropdown filters don't capture that well. Being able to describe your fitness, preferences, and hard blockers in plain English and immediately see trips that fit both your comfort zone and your free dates removes a lot of browse friction.
 
+I also noticed Much Better Adventures already has a live *"Help me find your trip"* conversational assistant that takes preferences and an *"Anything else we should know?"* note and generates tailored trip blurbs. Rather than trying to replicate a multi-turn generative chat, I wanted to explore how TypeSafe's Jev could power the fast, non-generative classification layer behind that exact problem—turning plain-English preferences and phobias into calibrated confidence scores and deterministic filtering rules with zero hallucination risk.
+
 I also spotted pretty quickly that a blank free-text box can leave users unsure what to type, so I paired the input with clickable starter chips and a deterministic calendar toggle rather than making everything free text.
 
 ### Is Jev the right tool for this?
