@@ -73,7 +73,8 @@ Create `CLAUDE.md` at the repo root **first, before any code**, so every session
             "water_sports": "Sea kayaking, canoeing, rafting, or water-based trips.",
             "cycling": "Road cycling, gravel biking, or mountain biking.",
             "winter_snow": "Skiing, snowshoeing, dog sledding, or arctic winter trips.",
-            "multi_activity": "A mix of two or more different adventure activities."
+            "multi_activity": "A mix of two or more different adventure activities.",
+            "wildlife": "Wildlife watching, safaris, or nature-focused trips with little physical activity."
           }
         },
         "region": {
