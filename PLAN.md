@@ -38,13 +38,16 @@ Create `CLAUDE.md` at the repo root **first, before any code**, so every session
   - Prefer editing existing files over creating new ones.
   - Colocated Jest + RTL tests.
   - Transform API shapes before they reach UI components.
+- **Package manager (supply chain):** always use `pnpm`, never `npm`/`yarn`/`npx` for installs or lockfiles. Commit `pnpm-lock.yaml` only. Set `minimumReleaseAge` to 7 days in `pnpm-workspace.yaml` so brand-new package versions aren't installed. Don't add brand-new dependencies without checking them first.
 - **Commits:** all commits use Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`) with a short, clear description of that commit's work.
 - **Change control:** if a task conflicts with a principle, stop and update `PLAN.md` and `CLAUDE.md` first.
 
 ---
 
 ## Step 1: Project Setup
-- Initialize Next.js (App Router) + TypeScript + Tailwind CSS (clean, mobile-first layout).
+- Use **pnpm** for everything: scaffold with `pnpm dlx create-next-app@latest` (not `npx`), install with pnpm, and commit `pnpm-lock.yaml` only.
+- Initialize Next.js (App Router) + TypeScript + Tailwind CSS (clean, mobile-first layout). **Pin Next.js to the established 15.5.x line** (exact version, currently `15.5.29`), not Next 16, with no experimental flags. Use `@tailwindcss/postcss` for Tailwind v4 and ESLint 9.
+- Create `pnpm-workspace.yaml` with `minimumReleaseAge: 10080` (7 days, in minutes) and an override `"next>postcss": 8.5.35`, since Next 15 pins a vulnerable PostCSS (8.4.31). `pnpm audit` must report no known vulnerabilities.
 - Update `.gitignore` to include `.env.local`, `node_modules` and `.next` alongside `.idea` and `.claude`.
 
 ## Step 2: Jev API Client (`src/lib/jev.ts`)

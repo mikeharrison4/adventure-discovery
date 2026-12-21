@@ -1,7 +1,6 @@
 # Adventure Discovery — Project Guardrails
 
 Next.js (App Router) + TypeScript prototype using TypeSafe's Jev (`typesafe/jev-1.16`) via OpenRouter. Full architecture lives in `PLAN.md`; these rules are the enforced copy of its design principles. Update both together.
-
 ## Architecture rules (non-negotiable)
 - Jev is used only for classification and gating (`choice`, `score`, `noul`). Never use a generative LLM at runtime. Prices, durations and itineraries come only from `src/data/trips.ts`.
 - All filtering, safety exclusion, calendar overlap and near-miss logic is deterministic TypeScript in `src/lib/matcher.ts`.
@@ -22,6 +21,15 @@ Next.js (App Router) + TypeScript prototype using TypeSafe's Jev (`typesafe/jev-
 ## Security
 - `OPENROUTER_API_KEY` is server-only (`/api/match` and `src/lib/jev.ts`), never `NEXT_PUBLIC_*`.
 - `.env.local` and `.claude/settings.local.json` must stay in `.gitignore`.
+
+## Package manager (supply chain)
+- Always use `pnpm`. Never run `npm install`, `npm i`, `yarn` or `npx` to add packages, and never commit a `package-lock.json` or `yarn.lock`.
+- Use `pnpm-lock.yaml` as the lockfile and install with `pnpm install --frozen-lockfile` in CI and fresh clones.
+- Don't add brand-new dependencies lightly. Respect the release-age setting in `pnpm-workspace.yaml` (`minimumReleaseAge`, 7 days) and don't override it without asking.
+- Scaffold and run tools with `pnpm dlx` / `pnpm exec`, not `npx`.
+- Next.js is pinned to the established 15.5.x line (exact version, no `^`). Don't upgrade to Next 16 or use experimental flags (`cacheComponents`, `partialPrefetching`) without updating `PLAN.md` first. Patch bumps within 15.5.x are fine once they clear the 7-day release age.
+- ESLint stays on 9 because `eslint-config-next` doesn't support 10 yet.
+- `pnpm-workspace.yaml` overrides `next>postcss` to a patched version, because Next 15 pins a vulnerable PostCSS (8.4.31). Don't remove the override. Run `pnpm audit` after any dependency change; it must report no known vulnerabilities.
 
 ## Code style
 - Concise code, no speculative abstractions.

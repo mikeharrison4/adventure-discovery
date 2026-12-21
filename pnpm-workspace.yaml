@@ -1,0 +1,3 @@
+minimumReleaseAge: 10080
+overrides:
+  "next>postcss": 8.5.35
