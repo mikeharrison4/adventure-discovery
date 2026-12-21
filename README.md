@@ -80,8 +80,6 @@ I considered passing the trip catalog into a generative LLM to rank trips and wr
     3. Testing uncovered that region-only prompts like `"something in Europe"` hit the `activity.confidence < 0.65` gate before filtering by region, which I fixed so regional results still show while clarifying the activity.
 
 ## If I had more time
-- Pair jev with semantic or keyword search over a fixed list of MBA specific types so categories work automatically without any redeployments
-- As mentioned above in Constraint detection - any hard constraint is assumed to be a height, this is obviously not a great experience. A constraint type needs to be added to Jev to cleanly map each common constraint to its relevant criteria
 - Pair Jev with semantic search for open-ended categories and restrictions. Currently, any hard constraint is assumed to be a fear of heights, and trying to pre-define Jev `choice` criteria for every possible phobia (heights, water, claustrophobia, etc.) doesn't scale. Keeping Jev's high-level safety trigger and pairing it with semantic/keyword search across MBA's real trip data would handle this much better.
 - Real calendar OAuth integration instead of fixed constants
 - I know it wasn't required but it silently kills me that the app is so AI centric in terms of how it looks. I'd love to update that.
