@@ -53,9 +53,9 @@ Where it falls short in a real production setup:
 - **No entity extraction:** Jev classifies into fixed buckets rather than extracting exact budgets, dates, or trip lengths, which belong in deterministic UI controls.
 
 ### Where I was tempted to reach for an LLM and didn't
-I considered passing the trip catalog into a generative LLM to rank trips and write tailored descriptions, and decided against it:
-- **No hallucinations:** Prices, durations, levels, and URLs come straight from verified TypeScript records. An LLM could invent fake departures or get pricing wrong.
-- **Speed and predictable rules:** Filtering in TypeScript takes less than a millisecond, and safety rules (like stripping out exposed ridge routes when a height phobia is flagged) are plain `if/else` logic rather than prompt instructions.
+I considered a generative layer to rank trips and write tailored descriptions. That can work well when it is grounded in real catalog data, and MBA's own assistant appears to do exactly that. I chose a non-generative approach for this prototype, and the cost is that results show fixed descriptions and match labels instead of personalised, written explanations, and there's no conversation:
+- **No invented content by construction:** Prices, durations, levels, and URLs come straight from TypeScript records, so there is no chance of a made-up departure or price, with nothing to verify at runtime.
+- **Speed and predictable rules:** Filtering in TypeScript is negligible next to the Jev round trip, and safety rules (like stripping out exposed ridge routes when a height phobia is flagged) are plain `if/else` logic rather than prompt instructions.
 - **Calendar checks:** Checking whether departure dates clash with busy blocks is just date-range math. 100% deterministic code.
 
 ### What happens when Jev's confidence comes back low
@@ -66,7 +66,7 @@ I considered passing the trip catalog into a generative LLM to rank trips and wr
 - **Zero-results fallback:** If combining strict filters with free calendar dates leaves zero exact matches, the matcher relaxes one constraint at a time to show clearly labelled near-misses.
 
 ### What I deliberately chose not to build
-- **A live scraper or database:** Used a static snapshot of real Much Better Adventures trips modelled on your public product (`MbaTrip`, multi-tag activities, 1–7 level scale, departure windows, and exposure/dietary flags) so the prototype stays self-contained.
+- **A live scraper or database:** Used a small set of invented sample trips (real places, fictional trips) shaped like Much Better Adventures' catalog (`MbaTrip`, multi-tag activities, 1–7 level scale, departure windows, and exposure/dietary flags) so the prototype stays self-contained.
 - **Live Google Calendar OAuth:** Mocked busy date blocks behind a local toggle so anyone reviewing the repo can test date filtering immediately without setting up OAuth credentials.
 - **Multi-turn chat or exact budget/date parsing:** Kept the interaction to a single guided prompt plus deterministic controls.
 
