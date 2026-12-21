@@ -12,10 +12,12 @@ https://adventure-discovery.vercel.app/
 pnpm install
 ```
 
-Create a `.env.local` file in the root and add your OpenRouter key:
+Create a `.env.local` file in the root and add your OpenRouter key and jev api config:
 
 ```bash
 OPENROUTER_API_KEY=your_key_here
+JEV_API_URL=https://openrouter.ai/api/v1/decisions
+JEV_MODEL=typesafe/jev-1.16
 ```
 
 Start the app or run the tests:
