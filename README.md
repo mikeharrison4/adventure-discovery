@@ -45,7 +45,7 @@ Jev works well here because it evaluates activity, region, difficulty (mapped to
 
 Where it falls short in a real production setup:
 - **Schema coupling:** Hardcoding catalog options into Jev's `choice` criteria ties your prompt schema tightly to MBA's trip type. Even with a TypeScript adapter mapping (like `water_sports`) to multiple MBA tags (`Kayaking`, `Rafting`), adding a new adventure category  still requires updating and deploying the Jev schema. Renaming an existing option is even trickier as it breaks historical logs unless aliased and shifts Jev's probability distribution, meaning confidence thresholds like `0.65` need re-testing. At scale, I'd keep Jev's keys immutable for stable routing/safety signals and leave open-ended catalog search to the database or vector search.
-- **Coarse constraint detection:** Using a single boolean (`noul`) for `has_hard_constraint` is great for flagging that a user has a restriction, but too blunt to auto-filter everything. For example, `"terrified of heights"` maps cleanly to excluding `hasHighExposure` trips, whereas `"terrified of water"` flags a constraint without telling the code *which* activity to exclude. In production, a typed `constraint_type` `choice` question (or routing nuanced restrictions to a specialist) would handle this much better.
+- **Constraint detection:** Using a single boolean (`noul`) for `has_hard_constraint` is great for flagging that a user has a restriction, but too blunt to auto-filter everything. For example, `"terrified of heights"` maps cleanly to excluding `hasHighExposure` trips, whereas `"terrified of water"` flags a constraint without telling the code *which* activity to exclude. In production, a typed `constraint_type` `choice` question (or routing nuanced restrictions to a specialist) would handle this much better.
 - **No entity extraction:** Jev classifies into fixed buckets rather than extracting exact budgets, dates, or trip lengths, which belong in deterministic UI controls.
 
 ### Where I was tempted to reach for an LLM and didn't
@@ -81,5 +81,8 @@ I considered passing the trip catalog into a generative LLM to rank trips and wr
 
 ## If I had more time
 - Pair jev with semantic or keyword search over a fixed list of MBA specific types so categories work automatically without any redeployments
+- As mentioned above in Constraint detection - any hard constraint is assumed to be a height, this is obviously not a great experience. A constraint type needs to be added to Jev to cleanly map each common constraint to its relevant criteria
+- Pair Jev with semantic search for open-ended categories and restrictions. Currently, any hard constraint is assumed to be a fear of heights, and trying to pre-define Jev `choice` criteria for every possible phobia (heights, water, claustrophobia, etc.) doesn't scale. Keeping Jev's high-level safety trigger and pairing it with semantic/keyword search across MBA's real trip data would handle this much better.
 - Real calendar OAuth integration instead of fixed constants
 - I know it wasn't required but it silently kills me that the app is so AI centric in terms of how it looks. I'd love to update that.
+- Bulk out the test data a bit more with different variants or trips
