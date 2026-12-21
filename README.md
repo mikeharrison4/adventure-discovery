@@ -36,7 +36,7 @@ Open `http://localhost:3000` and either type a trip idea, click one of the start
 ### Why I picked this problem
 I wanted to pick a problem I would genuinely run into myself. When I browse for adventure trips, I know what I like and dislike and I'm confident in the kind of physical activities I can take on but I also have phobias (like a fear of heights) that can instantly put me off a trip if it isn't clear what the terrain actually involves.
 
-Standard dropdown filters don't capture that well. Being able to describe your fitness, preferences, and hard blockers in plain English and immediately see trips that fit both your comfort zone and your free dates removes a lot of browse friction.
+Standard dropdown filters don't capture that well. Being able to describe your fitness, preferences, and hard blockers in plain English and immediately see trips that fit both your comfort zone and your free dates gives a much nicer experience.
 
 I also spotted pretty quickly that a blank free-text box can leave users unsure what to type, so I paired the input with clickable starter chips and a deterministic calendar toggle rather than making everything free text.
 
@@ -48,16 +48,15 @@ For the deterministic parts of the application - I think Jev is a good choice as
 Where it falls short:
 - As mentioned above - predefining the criteria for Jev ties the users prompt schema tightly to MBAs trip types (activity, difficulty, region etc.) So updating these options would require updates to both our Typescript code and the Jev schema. This isn't scalable.
 - Peoples fears and restrictions don't fit in a predefined list. Jev can tell me that a restriction has been mentioned through the **has_hard_constraint** but the deterministic code can't write a condition for every possible fear, it's not manageable. My app only acts on one fear, which is heights, if a user says they fear water, jev will flag it but my code won't know what to do with it unless I specify an explicit condition
-- We can implement a constraint type classifier in Jev to help cover more scenarios of these fears, but it's still a fixed list which then goes back to the first point I made
+- Can implement a constraint type in Jev to help cover more scenarios of these fears, but it's still a fixed list which then goes back to the first point I made
 
 ### Where I was tempted to reach for an LLM and didn't
-I thought about using a generative layer to rank trips and write personalised descriptions. It can work well when it's grounded in real catalog data, and MBA's own assistant looks like it
-does exactly that. For this prototype I went the other way. The trade-off is that results show fixed descriptions and match labels instead of a written explanation for each user, and there's
- no conversation.
+I thought about using an LLM to rank trips and write personalised descriptions once they've been matched. It can work well when it's using real catalog data, and the live feature thats on the MBA website already looks like it
+does similar. For this prototype I chose the option for nothing to potentially be wrong and kept the data fixed to its source of truth, this also helps display the results a lot quicker. 
 
 - Nothing is ever invented at runtime when not using an LLM. The prices, durations, levels, descriptions are all straight from the records. So you can be sure what you're seeing is 100% correct.
-- Filtering in TypeScript is negligible next to the Jev round trip, and safety rules (like stripping out exposed routes when a height phobia is flagged) are plain `if/else` logic rather than prompt instructions. This makes it feel instant, which is the biggest difference to using an LLM.
--  Checking whether departure dates clash with busy blocks in a linked calendar is just date-range math, so 100% deterministic code.
+- Filtering in TypeScript is very fast alongside the Jev round trip, and safety rules (like stripping out exposed routes when a height phobia is flagged) are plain `if/else` logic rather than prompt instructions. This makes it feel instant, which is the biggest difference to using an LLM.
+- Checking whether departure dates clash with busy blocks in a linked calendar is just date-range math, so 100% deterministic code.
 
 ### What happens when Jev's confidence comes back low
 - If Jev isn't sure what activity the user wants, I don't guess and risk showing irrelevant trips. The UI will show a one click prompt with jevs top two guesses so the user can further refine the search. The feedback also recommends you to refine your search input also.
