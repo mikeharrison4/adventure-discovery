@@ -6,4 +6,6 @@ const createJestConfig = nextJest({ dir: "./" });
 export default createJestConfig({
   testEnvironment: "node",
   setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
+  // next/jest rewrites `@/` imports at compile time, but not the strings passed to jest.mock().
+  moduleNameMapper: { "^@/(.*)$": "<rootDir>/src/$1" },
 });
