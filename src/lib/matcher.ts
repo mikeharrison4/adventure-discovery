@@ -1,6 +1,7 @@
 // Pure and deterministic: no network, no env, no LLM. Turns a Jev classification into trips.
 import { busyBlocks, type BusyBlock } from "@/data/calendar";
 import { LEVEL_LABELS, trips, type DepartureDate, type MbaRegion, type MbaTrip } from "@/data/trips";
+import { formatRange } from "@/lib/dates";
 import type { JevActivity, JevClassification, MbaLevel } from "@/lib/jev";
 import { ACTIVITY_TAGS, REGION_TAGS } from "@/lib/jev-mapper";
 
@@ -54,20 +55,11 @@ interface Criteria {
 type Relaxation = "calendar" | "level" | "region";
 
 const ALL_ACTIVITIES = Object.keys(ACTIVITY_TAGS) as JevActivity[];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const NUMBER_WORDS = ["zero", "one", "two"];
 
 // ISO dates compare correctly as strings. Inclusive on both ends.
 const clashes = ({ startDate, endDate }: DepartureDate, blocks: BusyBlock[]) =>
   blocks.some((block) => startDate <= block.endDate && endDate >= block.startDate);
-
-function formatRange(start: string, end: string) {
-  const [, startMonth, startDay] = start.split("-").map(Number);
-  const [, endMonth, endDay] = end.split("-").map(Number);
-  return startMonth === endMonth
-    ? `${startDay}–${endDay} ${MONTHS[startMonth - 1]}`
-    : `${startDay} ${MONTHS[startMonth - 1]} – ${endDay} ${MONTHS[endMonth - 1]}`;
-}
 
 /** Trips passing every rule, except the one named in `relax`, which is loosened. */
 function select(data: MatchData, c: Criteria, relax?: Relaxation) {
