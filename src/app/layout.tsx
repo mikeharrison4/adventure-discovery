@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Rubik } from "next/font/google";
 import { Providers } from "./providers";
 import "./globals.css";
 
-const geistSans = Geist({
+// I'm aware this font doesn't match up to its variable.
+const geistSans = Rubik({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+  weight: "400",
 });
 
-const geistMono = Geist_Mono({
+// I'm aware this font doesn't match up to its variable.
+const geistMono = Rubik({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
