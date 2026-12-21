@@ -114,7 +114,7 @@ Create `CLAUDE.md` at the repo root **first, before any code**, so every session
 - **Response handling notes:**
   - `score` returns a `0`-indexed weighted average (`0` to `6`), so map `Math.round(score) + 1` to align with MBA's `1`–`7` `level` field.
   - `noul` returns `noul` (`0.0` to `1.0` probability; values near `0.5` are uncertain, `>= 0.7` indicates a strong constraint trigger). The optional `confidence` field is ignored.
-  - `choice` returns the winning `choice` key, optional `probabilities` and optional `confidence`. The client exposes `confidence` (falling back to the winning key's probability) and the top 2 candidates by probability for the clarify branch.
+  - `choice` returns the winning `choice` key, optional `probabilities` and optional `confidence`. The client exposes `confidence` (falling back to the winning key's probability) and the top 2 candidates by probability for the clarify branch. Verified against the real API: `confidence` can sit below the winning probability (0.57 vs 0.64 on the vague starter chip), and the gate uses `confidence`.
   - Any question can come back as `{ "type": "refusal" }`, or be missing or an unknown key. The client returns `null` for that field so the matcher treats it as "not answered" (e.g. `activity: null` → clarify).
   - `classifyQuery()` returns a clean `JevClassification` (`activity`, `region`, `level`, `hardConstraint`), so raw API shapes never reach the matcher or UI. Errors throw `JevError` (with the HTTP status when there is one).
 
@@ -165,12 +165,21 @@ Create `CLAUDE.md` at the repo root **first, before any code**, so every session
 - **Near-Miss Recovery:** With `0` strict matches, relax exactly one rule at a time in the order **calendar → level (±2) → region**, keeping everything else strict. Never relax activity or the safety guardrail. A trip appears once, under the first rule that admits it, capped at `3`, each labelled with what differs (e.g. `Departs outside your free dates`).
 - **Tests:** Colocated Jest tests cover each starter chip, the guardrail and specialist path, near-misses, calendar edges and every threshold boundary.
 
-## Step 5: Guided Hybrid UI (`src/app/page.tsx` + `/api/match`)
-- **Guided Free-Text + Quick-Start Chips:** Render a conversational search input with helpful placeholder copy plus **4 clickable starter chips** that populate and run realistic scenarios:
-  1. *"🌊 Relaxed coastal kayaking in Europe, scared of heights"* (high confidence + `has_hard_constraint` safety exclusion + trust pills)
-  2. *"🏔️ Challenging 5-day mountain trek in Europe, high fitness"* (high-difficulty Level 5 matching)
-  3. *"🤷 Not sure yet — something active for a long weekend"* (low-confidence `< 0.65` 1-click disambiguation branch)
-  4. *"❄️ Beginner-friendly winter snow adventure"* (Level 1–2 score + Snowshoeing)
-- **Hybrid Deterministic Toggle:** Add a `"Filter by my free calendar dates"` checkbox next to the search button displaying the mocked busy windows.
-- **Progressive Lead-Capture Fallback:** When `specialistRecommended` is true (or as an optional CTA at the bottom of results), include a lightweight inline email/question prompt (*"Want an Adventure Specialist to confirm suitability?"*) simulating high-intent Activate/Engagement lead capture.
-- **Sample-data notice:** Show a visible footer note: *"Sample trips for demonstration. Not real MBA availability or prices."*
+## Step 5: `/api/match` Route & Guided Hybrid UI (`src/app/api/match/route.ts`, `src/components/discovery/`)
+- **API contract (`POST /api/match`):** Both request shapes carry `filterByCalendar: boolean`. A fresh search sends `{ query }` (calls Jev, then `matchTrips`). A re-match sends `{ classification, activity? }` (no Jev call), used for the one-click clarify pick and for toggling the calendar after a search. The response is `{ classification, result }`; the client keeps `classification` for re-matches.
+- **Validated input, rebuilt output (`src/lib/match-request.ts`):** `parseMatchRequest` checks types and ranges, requires keys that exist in the mapper, caps `query` at `MAX_QUERY_LENGTH = 300` and the body at `MAX_BODY_LENGTH`, and returns a freshly built object so unknown fields never pass through. Invalid input gets `400 { error: "Invalid request" }`.
+- **Failure is an error, not a degraded browse:** If Jev fails, the route logs the detail server-side and returns `502` (`500` for anything else) with a generic message. The UI shows a retry message plus the specialist prompt. There is deliberately no "browse without Jev" fallback, because it would skip the exposure guardrail for users who said they fear heights.
+- **Client data (`useMatch`):** A React Query `useMutation` wrapped in a custom hook, with `QueryClientProvider` in `src/app/providers.tsx`. The last classification and the user's clarify pick are kept in `Discovery`, so toggling the calendar re-matches without asking again.
+- **Guided Free-Text + Quick-Start Chips:** A labelled search input plus **4 starter chips**, which fill the input and run the search:
+  1. *"Relaxed coastal kayaking in Europe, scared of heights"* → trips 1 and 2, exposed routes filtered out, trust pills.
+  2. *"Challenging 5-day mountain trek in Europe, high fitness"* → Level 5 hiking, trips 5, 6, 7.
+  3. *"Not sure yet — something active for a long weekend"* → low activity confidence, so the one-click clarify branch.
+  4. *"Beginner-friendly winter snow adventure"* → Level 1–2 snowshoeing, trips 9 and 10.
+  
+  Verified against the real Jev API on 2026-12-21; all four behave as listed.
+- **Hybrid Deterministic Toggle:** A `"Filter by my free calendar dates"` checkbox listing the mocked busy windows (`busyBlocks` + `formatRange`).
+- **Results:** Trip cards with the "why this matches" pills, a `Sample trip` badge, price, level and highlights; a guardrail notice banner; a "Close matches" section for near-misses showing what differs; and a helpful zero state.
+- **Progressive Lead-Capture Fallback:** A `SpecialistPrompt` at the bottom of results and on errors, emphasised when `specialistRecommended`. It is simulated: the form posts nowhere and stores nothing, and says so.
+- **Sample-data notice:** The footer reads *"Sample trips for demonstration. Not real MBA availability or prices."*
+- **Tests:** Route and validator tests run in Node. Component tests run in jsdom with `fetch` mocked by `jest.fn`, and assert the exact request bodies (a clarify pick and a calendar toggle send `classification` and no `query`).
+- **Known limits:** `/api/match` is unauthenticated and spends the OpenRouter key's credits. The length caps help, but there is no rate limiting. Add rate limiting or auth before any public deploy.

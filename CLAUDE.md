@@ -21,6 +21,14 @@ Next.js (App Router) + TypeScript prototype using TypeSafe's Jev (`typesafe/jev-
 - Every result card shows deterministic "why this matches" pills.
 - Specialist lead capture shows only when `specialistRecommended` is true, or as an optional footer CTA.
 
+## API and UI rules
+- `/api/match` validates every request with `parseMatchRequest` (query capped at `MAX_QUERY_LENGTH = 300`, body at `MAX_BODY_LENGTH`) and rebuilds the object. Never pass client input to the matcher unvalidated.
+- The route never returns raw Jev output, env names or upstream error detail: log server-side, return a generic message. If Jev fails, show an error. Never fall back to browsing without Jev, because that skips the exposure guardrail.
+- Client code may only `import type` from `src/lib/jev.ts` and `src/lib/matcher.ts`, which are server-side. Don't import them at runtime from components.
+- Every trip card shows the "Sample trip" badge, and the footer keeps the sample-data note.
+- The specialist lead-capture form is simulated. It must not send or store anything.
+- Server state goes through React Query hooks (`useMatch`). Component tests mock `fetch` with `jest.fn`, use role-based queries, and assert the request body.
+
 ## Security
 - `OPENROUTER_API_KEY`, `JEV_API_URL` and `JEV_MODEL` are server-only env vars (`/api/match` and `src/lib/jev.ts`), never `NEXT_PUBLIC_*`. Don't hard-code the Jev URL or model. `.env.example` documents them; real values live in `.env.local`.
 - `.env.local` and `.claude/settings.local.json` must stay in `.gitignore`.
