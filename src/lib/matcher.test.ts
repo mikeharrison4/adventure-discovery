@@ -124,6 +124,53 @@ describe("guardrail and recovery", () => {
   });
 });
 
+describe("activity and region pills", () => {
+  it("names the matched activity and region ahead of the level pill", () => {
+    const result = results(run());
+
+    expect(result.matches[0].pills).toEqual(["✓ Kayaking", "✓ Europe", "✓ Level 3 Moderate (one level harder)"]);
+    expect(results(run({ region: region("uk_ireland"), level: 3 })).matches[0].pills).toEqual([
+      "✓ Kayaking",
+      "✓ UK & Ireland",
+      "✓ Level 3 Moderate match",
+    ]);
+  });
+
+  it("shows one pill per matched tag and none for tags that weren't searched", () => {
+    const pills = results(run({ region: region("europe"), level: 3 })).matches.find((m) => m.trip.id === 12)?.pills;
+
+    expect(pills).toContain("✓ Rafting");
+    expect(pills).not.toContain("✓ Canyoning");
+    expect(pills).not.toContain("✓ Hiking");
+
+    const hiking = results(run({ activity: activity("hiking"), level: 3 })).matches.find((m) => m.trip.id === 12);
+    expect(hiking?.pills).toContain("✓ Hiking");
+    expect(hiking?.pills).not.toContain("✓ Rafting");
+  });
+
+  it("leaves out the region pill when no region filter was applied", () => {
+    const unspecified = results(run({ region: region("unspecified") }));
+    const lowConfidence = results(run({ region: region("europe", 0.59) }));
+
+    for (const { pills } of [...unspecified.matches, ...lowConfidence.matches]) {
+      expect(pills.some((pill) => /Europe|UK & Ireland|Asia|Africa|America|Oceania/.test(pill))).toBe(false);
+      expect(pills[0]).toMatch(/^✓ (Kayaking|Rafting)$/);
+    }
+  });
+
+  it("keeps the activity pill but drops the region pill on a region near-miss", () => {
+    const result = results(
+      run({ activity: activity("hiking"), region: region("worldwide"), level: 4, hardConstraint: 0.9 }),
+    );
+
+    expect(ids(result.nearMisses)).toEqual([6, 7]);
+    for (const miss of result.nearMisses) {
+      expect(miss.pills).toContain("✓ Hiking");
+      expect(miss.pills).not.toContain("✓ Europe");
+    }
+  });
+});
+
 describe("calendar", () => {
   it("shows the first free departure in the pills", () => {
     const result = results(run({}, { filterByCalendar: true }));

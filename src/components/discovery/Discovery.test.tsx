@@ -91,6 +91,8 @@ describe("Discovery", () => {
     expect(searchBox()).toHaveValue(chip);
     expect(screen.getByText("Sea kayaking the Lofoten coast (sample)")).toBeInTheDocument();
     expect(screen.queryByText(/sea-cave and sea-stack/i)).not.toBeInTheDocument();
+    expect(screen.getAllByText("✓ Kayaking")).toHaveLength(2);
+    expect(screen.getAllByText("✓ Europe")).toHaveLength(2);
     expect(screen.getAllByText("✓ Low exposure (height-friendly)")).toHaveLength(2);
     expect(screen.getByText("✓ Filtered out steep/exposed routes")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Want an Adventure Specialist to confirm suitability?" })).toBeInTheDocument();

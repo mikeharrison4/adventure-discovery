@@ -79,7 +79,9 @@ function select(data: MatchData, c: Criteria, relax?: Relaxation) {
 }
 
 function buildPills(trip: MbaTrip, freeDepartures: DepartureDate[], c: Criteria, relax?: Relaxation) {
-  const pills: string[] = [];
+  // The activity is never relaxed, so it always applies. The region only when it was actually used and not relaxed.
+  const pills = trip.activities.filter((activity) => c.tags.includes(activity)).map((activity) => `✓ ${activity}`);
+  if (c.regions && relax !== "region") pills.push(`✓ ${trip.region}`);
   const levelName = `Level ${trip.level} ${LEVEL_LABELS[trip.level]}`;
 
   if (c.level !== null && Math.abs(trip.level - c.level) <= LEVEL_TOLERANCE) {

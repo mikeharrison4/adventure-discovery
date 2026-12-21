@@ -18,7 +18,7 @@ Next.js (App Router) + TypeScript prototype using TypeSafe's Jev (`typesafe/jev-
 
 ## UX rules
 - No dead ends: low confidence leads to one-click clarification; zero matches lead to labelled near-misses.
-- Every result card shows deterministic "why this matches" pills.
+- Every result card shows deterministic "why this matches" pills: the matched activity, the region when one was applied, then level, exposure and free dates. Only claim what was actually matched (a relaxed rule never gets a pill).
 - Specialist lead capture shows only when `specialistRecommended` is true, or as an optional footer CTA.
 
 ## API and UI rules
