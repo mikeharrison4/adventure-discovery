@@ -38,39 +38,37 @@ I wanted to pick a problem I would genuinely run into myself. When I browse for 
 
 Standard dropdown filters don't capture that well. Being able to describe your fitness, preferences, and hard blockers in plain English and immediately see trips that fit both your comfort zone and your free dates removes a lot of browse friction.
 
-I also noticed Much Better Adventures already has a live *"Help me find your trip"* conversational assistant that takes preferences and an *"Anything else we should know?"* note and generates tailored trip blurbs. Rather than trying to replicate a multi-turn generative chat, I wanted to explore how TypeSafe's Jev could power the fast, non-generative classification layer behind that exact problem—turning plain-English preferences and phobias into calibrated confidence scores and deterministic filtering rules with zero hallucination risk.
-
 I also spotted pretty quickly that a blank free-text box can leave users unsure what to type, so I paired the input with clickable starter chips and a deterministic calendar toggle rather than making everything free text.
 
+I only noticed after building this that MBA already has a live "Help me find your trip" assistant. It takes preferences and an "Anything else we should know?" note and appears to generate tailored trip blurbs. I missed it when I first looked at the website, so the overlap wasn't intentional. What I built is a different take on the same problem: Jev classifies the user's plain-English preferences and phobias into options with confidence scores, and deterministic code does the filtering, so the app never makes up trips or prices.
+
 ### Is Jev the right tool for this?
-Yes, as a fast classifier and safety gate, it however has clear limits.
+For the deterministic parts of the application - I think Jev is a good choice as it responds with evaluations that can make it easier not to guess what trips to respond with. However, with Jev needing predefined set of options or criteria to evaluate against, it makes it hard to the app to scale.
 
-Jev works well here because it evaluates activity, region, difficulty (mapped to MBA's 1–7 level scale), and hard constraints in parallel and gives back calibrated confidence scores. That makes it easy to know when not to guess.
-
-Where it falls short in a real production setup:
-- **Schema coupling:** Hardcoding catalog options into Jev's `choice` criteria ties your prompt schema tightly to MBA's trip type. Even with a TypeScript adapter mapping (like `water_sports`) to multiple MBA tags (`Kayaking`, `Rafting`), adding a new adventure category  still requires updating and deploying the Jev schema. Renaming an existing option is even trickier as it breaks historical logs unless aliased and shifts Jev's probability distribution, meaning confidence thresholds like `0.65` need re-testing. At scale, I'd keep Jev's keys immutable for stable routing/safety signals and leave open-ended catalog search to the database or vector search.
-- **Constraint detection:** Using a single boolean (`noul`) for `has_hard_constraint` is great for flagging that a user has a restriction, but too blunt to auto-filter everything. For example, `"terrified of heights"` maps cleanly to excluding `hasHighExposure` trips, whereas `"terrified of water"` flags a constraint without telling the code *which* activity to exclude. In production, a typed `constraint_type` `choice` question (or routing nuanced restrictions to a specialist) would handle this much better.
-- **No entity extraction:** Jev classifies into fixed buckets rather than extracting exact budgets, dates, or trip lengths, which belong in deterministic UI controls.
+Where it falls short:
+- As mentioned above - predefining the criteria for Jev ties the users prompt schema tightly to MBAs trip types (activity, difficulty, region etc.) So updating these options would require updates to both our Typescript code and the Jev schema. This isn't scalable.
+- Peoples fears and restrictions don't fit in a predefined list. Jev can tell me that a restriction has been mentioned through the **has_hard_constraint** but the deterministic code can't write a condition for every possible fear, it's not manageable. My app only acts on one fear, which is heights, if a user says they fear water, jev will flag it but my code won't know what to do with it unless I specify an explicit condition
+- We can implement a constraint type classifier in Jev to help cover more scenarios of these fears, but it's still a fixed list which then goes back to the first point I made
 
 ### Where I was tempted to reach for an LLM and didn't
-I considered a generative layer to rank trips and write tailored descriptions. That can work well when it is grounded in real catalog data, and MBA's own assistant appears to do exactly that. I chose a non-generative approach for this prototype, and the cost is that results show fixed descriptions and match labels instead of personalised, written explanations, and there's no conversation:
-- **No invented content by construction:** Prices, durations, levels, and URLs come straight from TypeScript records, so there is no chance of a made-up departure or price, with nothing to verify at runtime.
-- **Speed and predictable rules:** Filtering in TypeScript is negligible next to the Jev round trip, and safety rules (like stripping out exposed ridge routes when a height phobia is flagged) are plain `if/else` logic rather than prompt instructions.
-- **Calendar checks:** Checking whether departure dates clash with busy blocks is just date-range math. 100% deterministic code.
+I thought about using a generative layer to rank trips and write personalised descriptions. It can work well when it's grounded in real catalog data, and MBA's own assistant looks like it
+does exactly that. For this prototype I went the other way. The trade-off is that results show fixed descriptions and match labels instead of a written explanation for each user, and there's
+ no conversation.
+
+- Nothing is ever invented at runtime when not using an LLM. The prices, durations, levels, descriptions are all straight from the records. So you can be sure what you're seeing is 100% correct.
+- Filtering in TypeScript is negligible next to the Jev round trip, and safety rules (like stripping out exposed routes when a height phobia is flagged) are plain `if/else` logic rather than prompt instructions. This makes it feel instant, which is the biggest difference to using an LLM.
+-  Checking whether departure dates clash with busy blocks in a linked calendar is just date-range math, so 100% deterministic code.
 
 ### What happens when Jev's confidence comes back low
-- **Ambiguous activity (`< 0.65`):** Instead of guessing and showing irrelevant trips, the UI switches to a one-click clarification prompt using Jev's top two candidate categories.
-- **Partial confidence (e.g. `"something in Europe"`):** If Jev isn't sure about the activity (`< 0.65`) but is confident on the region (`>= 0.80`), it still shows matching European trips alongside the activity quick-picks rather than returning an empty page.
-- **Low region confidence (`< 0.60`):** Treats the region as unspecified instead of over-filtering down to zero results.
-- **Hard constraints (`noul >= 0.70`):** Excludes high-exposure trips and adds clear reassurance badges (`✓ Low exposure`) on the cards. If zero safe trips remain—or for nuanced medical/family questions—it surfaces a simple Adventure Specialist check prompt.
-- **Zero-results fallback:** If combining strict filters with free calendar dates leaves zero exact matches, the matcher relaxes one constraint at a time to show clearly labelled near-misses.
+- If Jev isn't sure what activity the user wants, I don't guess and risk showing irrelevant trips. The UI will show a one click prompt with jevs top two guesses so the user can further refine the search. The feedback also recommends you to refine your search input also.
+- Jev can be confident about the region, but not the activity. In this scenario, all matching trips for that region will show alongside the same quick-picker to refine which activity you are interested in. My aim was to try and never show an empty page.
+- When it has low confidence on the users preferred region, it will just treat the region as unspecified and return the trips that were the closest match to the activities.
+- If combining strict filters with free calendar dates leaves zero exact matches, the matcher relaxes one constraint at a time to show clearly labelled near-misses.
 
 ### What I deliberately chose not to build
 - **A live scraper or database:** Used a small set of invented sample trips (real places, fictional trips) shaped like Much Better Adventures' catalog (`MbaTrip`, multi-tag activities, 1–7 level scale, departure windows, and exposure/dietary flags) so the prototype stays self-contained.
 - **Live Google Calendar OAuth:** Mocked busy date blocks behind a local toggle so anyone reviewing the repo can test date filtering immediately without setting up OAuth credentials.
-- **Multi-turn chat or exact budget/date parsing:** Kept the interaction to a single guided prompt plus deterministic controls.
-
----
+- **Conversational chat** Kept the interaction to a single guided prompt plus deterministic controls.
 
 ## How I worked with AI
 - **Runtime (`typesafe/jev-1.16` via OpenRouter):** Used inside `/api/match` purely for fast, structured intent classification and confidence gating.
@@ -84,7 +82,7 @@ I considered a generative layer to rank trips and write tailored descriptions. T
     3. Testing uncovered that region-only prompts like `"something in Europe"` hit the `activity.confidence < 0.65` gate before filtering by region, which I fixed so regional results still show while clarifying the activity.
 
 ## If I had more time
-- Handle more than heights. Currently any hard constraint is treated as a fear of heights, and pre-defining a Jev `choice` for every possible phobia (heights, water, claustrophobia, etc.) doesn't scale. A better design is to keep Jev's `noul` as the trigger, add a `constraint_type` classification that maps to structured safety tags on trips (height exposure, open water, confined spaces), and keep the exclusion deterministic. This is still a fixed list, but it's bounded by the safety tags MBA can act on, not by every possible phobia. Anything outside it would be classified as `other` and routed to a specialist instead of guessed at. This would need MBA's real trip data with host-supplied safety tags. Semantic search would suit open-ended preferences, but I wouldn't rely on it for the safety gate, because a missed match there has real consequences.
+- Handle more than heights. Jev flags any hard constraint, but my code only acts on height exposure, so a fear of water gets flagged and then ignored. A better approach is to add a `constraint_type` question (height exposure, open water, confined spaces etc.) that maps to safety tags on each trip, so the exclusion stays deterministic. It's still a fixed list, so anything outside it would go to a specialist instead of being guessed at. This would need MBA's real trip data with host-supplied safety tags.
 - Real calendar OAuth integration instead of fixed constants
 - I know it wasn't required but it silently kills me that the app is so AI centric in terms of how it looks. I'd love to update that.
 - Bulk out the test data a bit more with different variants or trips
