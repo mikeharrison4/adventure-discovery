@@ -19,7 +19,7 @@ Next.js (App Router) + TypeScript prototype using TypeSafe's Jev (`typesafe/jev-
 - Specialist lead capture shows only when `specialistRecommended` is true, or as an optional footer CTA.
 
 ## Security
-- `OPENROUTER_API_KEY` is server-only (`/api/match` and `src/lib/jev.ts`), never `NEXT_PUBLIC_*`.
+- `OPENROUTER_API_KEY`, `JEV_API_URL` and `JEV_MODEL` are server-only env vars (`/api/match` and `src/lib/jev.ts`), never `NEXT_PUBLIC_*`. Don't hard-code the Jev URL or model. `.env.example` documents them; real values live in `.env.local`.
 - `.env.local` and `.claude/settings.local.json` must stay in `.gitignore`.
 
 ## Package manager (supply chain)

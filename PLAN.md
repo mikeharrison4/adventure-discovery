@@ -52,9 +52,10 @@ Create `CLAUDE.md` at the repo root **first, before any code**, so every session
 
 ## Step 2: Jev API Client (`src/lib/jev.ts`)
 - Build a server-side client calling OpenRouter's Decisions API via `fetch`:
-  - **Endpoint:** `POST https://openrouter.ai`
+  - **Config (server-only env vars, documented in `.env.example`, values in `.env.local`):** `OPENROUTER_API_KEY`, `JEV_API_URL` (`https://openrouter.ai/api/v1/decisions`, the Decisions API, not the OpenAI-compatible chat endpoint) and `JEV_MODEL` (`typesafe/jev-1.16`). A missing variable throws a `JevError` naming it.
+  - **Endpoint:** `POST ${process.env.JEV_API_URL}`
   - **Headers:** `Authorization: Bearer ${process.env.OPENROUTER_API_KEY}`, `Content-Type: application/json`
-  - **Model:** `"typesafe/jev-1.16"`
+  - **Model:** `process.env.JEV_MODEL`
   - **Payload structure:**
     ```json
     {
@@ -110,7 +111,10 @@ Create `CLAUDE.md` at the repo root **first, before any code**, so every session
     ```
 - **Response handling notes:**
   - `score` returns a `0`-indexed weighted average (`0` to `6`), so map `Math.round(score) + 1` to align with MBA's `1`–`7` `level` field.
-  - `noul` returns `noul` (`0.0` to `1.0` probability, with no separate `.confidence` field; values near `0.5` are uncertain, `>= 0.7` indicates a strong constraint trigger).
+  - `noul` returns `noul` (`0.0` to `1.0` probability; values near `0.5` are uncertain, `>= 0.7` indicates a strong constraint trigger). The optional `confidence` field is ignored.
+  - `choice` returns the winning `choice` key, optional `probabilities` and optional `confidence`. The client exposes `confidence` (falling back to the winning key's probability) and the top 2 candidates by probability for the clarify branch.
+  - Any question can come back as `{ "type": "refusal" }`, or be missing or an unknown key. The client returns `null` for that field so the matcher treats it as "not answered" (e.g. `activity: null` → clarify).
+  - `classifyQuery()` returns a clean `JevClassification` (`activity`, `region`, `level`, `hardConstraint`), so raw API shapes never reach the matcher or UI. Errors throw `JevError` (with the HTTP status when there is one).
 
 ## Step 3: Real MBA Trip Catalog (`src/data/trips.ts`) & Mock Calendar (`src/data/calendar.ts`)
 - Create `src/data/trips.ts` with 12–15 real Much Better Adventures trips using their actual domain structure:
