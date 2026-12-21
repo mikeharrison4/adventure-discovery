@@ -2,6 +2,10 @@
 
 A small prototype exploring how TypeSafe's Jev can power trip discovery for Much Better Adventures, paired with deterministic TypeScript guardrails and a simple hybrid UI.
 
+## Live link:
+
+https://adventure-discovery.vercel.app/
+
 ## Running locally
 
 ```bash
