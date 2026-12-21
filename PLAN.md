@@ -1,0 +1,165 @@
+# Architecture & Implementation Plan: Adventure Discovery
+
+Build a lean, working Next.js (App Router) + TypeScript prototype using **TypeSafe's Jev (`typesafe/jev-1.16`)** via OpenRouter.
+
+## Core Design Principles
+- **Right tool for each layer:** Use **Jev** strictly for fast, confidence-scored intent classification and safety/constraint gating (`choice`, `score`, `noul`). Use **deterministic TypeScript** for catalog filtering, safety exclusions, calendar overlap checks, and near-miss fallbacks. Do NOT use a generative LLM at runtime so trip prices, durations, and itineraries are never hallucinated.
+- **Authentic MBA domain modeling:** Model the trip catalog (`MbaTrip`) on Much Better Adventures' real product structure—including multi-tag `activities`, their real **1–7 difficulty `level` scale**, `nights`, `departures`, and `safetyNotes` (`hasHighExposure`, `remoteMedicalAccess`, `dietarySupported`).
+- **Decoupled intent taxonomy:** Keep Jev's internal `choice` keys stable and translate them to MBA catalog tags through a typed adapter layer (`src/lib/jev-mapper.ts`) so coarse user intents map cleanly to granular trip tags.
+- **Customer-first UX:** Keep the UI focused purely on real traveler value—eliminating blank-canvas friction, explaining *why* a trip fits via deterministic trust badges, and turning low confidence or zero-match states into helpful product paths rather than dead ends.
+- **Security hygiene:** Never expose `OPENROUTER_API_KEY` on the client; keep it in `.env.local` and verify `.env.local` and `.claude/settings.local.json` are excluded in `.gitignore` (currently only `.idea` and `.claude` are listed, so add `.env.local`, `node_modules` and `.next`).
+
+> These principles are enforced via `CLAUDE.md` (see Step 0). Update both together.
+
+---
+
+## Step 0: Project Guardrails (`CLAUDE.md`)
+Create `CLAUDE.md` at the repo root **first, before any code**, so every session loads the design principles automatically. It must contain:
+
+- **Architecture rules (non-negotiable)**
+  - Jev is used only for classification and gating (`choice`, `score`, `noul`). Never use a generative LLM at runtime. Prices, durations and itineraries come only from `src/data/trips.ts`.
+  - All filtering, safety exclusion, calendar overlap and near-miss logic is deterministic TypeScript in `src/lib/matcher.ts`.
+  - Jev `choice` keys are immutable. Translate them to MBA tags only via `src/lib/jev-mapper.ts`; never use raw Jev keys in the UI or catalog.
+  - `MbaTrip` follows the real MBA structure: multi-tag `activities`, 1–7 `level`, `nights`, `departures`, `safetyNotes`.
+- **Thresholds (named constants; change only with a plan update)**
+  - Activity confidence `< 0.65` → `mode: "clarify"` with the top 2 candidates.
+  - Region confidence `< 0.60` → ignore region.
+  - `has_hard_constraint.noul >= 0.70` → exclude `hasHighExposure` trips.
+  - Level match is `|trip.level - mappedLevel| <= 1`, with the Jev score mapped as `Math.round(score) + 1`.
+- **UX rules**
+  - No dead ends: low confidence leads to one-click clarification; zero matches lead to labelled near-misses.
+  - Every result card shows deterministic "why this matches" pills.
+  - Specialist lead capture shows only when `specialistRecommended` is true, or as an optional footer CTA.
+- **Security**
+  - `OPENROUTER_API_KEY` is server-only (`/api/match` and `src/lib/jev.ts`), never `NEXT_PUBLIC_*`.
+  - `.env.local` and `.claude/settings.local.json` must stay in `.gitignore`.
+- **Code style**
+  - Concise code, no speculative abstractions.
+  - Prefer editing existing files over creating new ones.
+  - Colocated Jest + RTL tests.
+  - Transform API shapes before they reach UI components.
+- **Commits:** all commits use Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`) with a short, clear description of that commit's work.
+- **Change control:** if a task conflicts with a principle, stop and update `PLAN.md` and `CLAUDE.md` first.
+
+---
+
+## Step 1: Project Setup & Jev API Client (`src/lib/jev.ts`)
+- Initialize Next.js (App Router) + TypeScript + Tailwind CSS (clean, mobile-first layout).
+- Update `.gitignore` to include `.env.local`, `node_modules` and `.next` alongside `.idea` and `.claude`.
+- Build a server-side client calling OpenRouter's Decisions API via `fetch`:
+  - **Endpoint:** `POST https://openrouter.ai`
+  - **Headers:** `Authorization: Bearer ${process.env.OPENROUTER_API_KEY}`, `Content-Type: application/json`
+  - **Model:** `"typesafe/jev-1.16"`
+  - **Payload structure:**
+    ```json
+    {
+      "model": "typesafe/jev-1.16",
+      "state": {
+        "customer_query": "<user input>"
+      },
+      "questions": {
+        "activity": {
+          "type": "choice",
+          "instructions": "Which adventure category best fits the customer's request?",
+          "criteria": {
+            "hiking": "Trekking, walking, or mountain trails.",
+            "water_sports": "Sea kayaking, canoeing, rafting, or water-based trips.",
+            "cycling": "Road cycling, gravel biking, or mountain biking.",
+            "winter_snow": "Skiing, snowshoeing, dog sledding, or arctic winter trips.",
+            "multi_activity": "A mix of two or more different adventure activities."
+          }
+        },
+        "region": {
+          "type": "choice",
+          "instructions": "Which geographic region is the customer asking for?",
+          "criteria": {
+            "uk_ireland": "England, Scotland, Wales, Northern Ireland, or Republic of Ireland.",
+            "europe": "Continental Europe, Mediterranean, Scandinavia, or European islands.",
+            "worldwide": "Outside Europe (Asia, Americas, Africa, Oceania).",
+            "unspecified": "No destination or region is mentioned or implied."
+          }
+        },
+        "difficulty": {
+          "type": "score",
+          "instructions": "Rate the implied physical difficulty aligned to Much Better Adventures' 1–7 level scale (from gentle beginner to extreme expedition).",
+          "criteria": [
+            "Level 1 (Easy) — gentle, accessible to anyone with basic mobility.",
+            "Level 2 (Easy-Moderate) — light active days suited to beginners.",
+            "Level 3 (Moderate) — steady active days for moderately fit travelers.",
+            "Level 4 (Moderate-Challenging) — sustained effort requiring good baseline fitness.",
+            "Level 5 (Challenging) — strenuous multi-day effort requiring strong fitness.",
+            "Level 6 (Tough) — demanding terrain or altitude requiring serious preparation.",
+            "Level 7 (Extreme) — expedition-grade endurance or technical terrain."
+          ]
+        },
+        "has_hard_constraint": {
+          "type": "noul",
+          "instructions": "Does the user mention a specific phobia (e.g. fear of heights), injury, medical condition, or strict dietary/safety restriction?",
+          "criteria": {
+            "true": "States a phobia, physical limitation, medical need, or strict restriction.",
+            "false": "Only states general preferences like activity, region, duration, or fitness."
+          }
+        }
+      }
+    }
+    ```
+- **Response handling notes:**
+  - `score` returns a `0`-indexed weighted average (`0` to `6`), so map `Math.round(score) + 1` to align with MBA's `1`–`7` `level` field.
+  - `noul` returns `noul` (`0.0` to `1.0` probability, with no separate `.confidence` field; values near `0.5` are uncertain, `>= 0.7` indicates a strong constraint trigger).
+
+## Step 2: Real MBA Trip Catalog (`src/data/trips.ts`) & Mock Calendar (`src/data/calendar.ts`)
+- Create `src/data/trips.ts` with 12–15 real Much Better Adventures trips using their actual domain structure:
+  ```typescript
+  export type MbaRegion = 'Europe' | 'UK & Ireland' | 'Asia' | 'Africa' | 'North America' | 'South America' | 'Central America' | 'Oceania';
+  export type MbaActivity = 'Hiking' | 'Kayaking' | 'Multi Activity' | 'Cycling' | 'Snowshoeing' | 'Wildlife Watching' | 'Rafting' | 'Canyoning';
+
+  export interface DepartureDate {
+    startDate: string; // ISO e.g. "2027-07-15"
+    endDate: string;
+    priceGbp: number;
+  }
+
+  export interface MbaTrip {
+    id: number; // Real MBA product ID (e.g. 8226)
+    slug: string;
+    title: string;
+    url: string;
+    region: MbaRegion;
+    country: string;
+    activities: MbaActivity[];
+    level: 1 | 2 | 3 | 4 | 5 | 6 | 7; // Real MBA 1–7 difficulty scale
+    levelLabel: string;
+    nights: number;
+    fromPriceGbp: number;
+    rating: number;
+    reviewCount: number;
+    maxGroupSize: number;
+    accommodationSummary: string;
+    highlights: string[];
+    safetyNotes: {
+      hasHighExposure: boolean;
+      remoteMedicalAccess: boolean;
+      dietarySupported: string[];
+    };
+    departures: DepartureDate[];
+  }
+  ```
+- Create `src/data/calendar.ts` with 2–3 hardcoded "User Busy Blocks" (e.g., `2027-07-10` to `2027-07-18`: *"Family Summer Break"*, `2027-09-04` to `2027-09-11`: *"Work Offsite"*).
+
+## Step 3: Adapter, Deterministic Matching & Guardrail Engine (`src/lib/matcher.ts`)
+- **Taxonomy Adapter (`src/lib/jev-mapper.ts`):** Map Jev's immutable intent keys (`water_sports`, `hiking`, etc.) to MBA's catalog tags (`['Kayaking', 'Rafting']`, `['Hiking']`, etc.) and region values (`europe` -> `'Europe'`, etc.).
+- **Confidence Gate (`activity.confidence < 0.65`):** Do NOT guess trips silently. Return `mode: "clarify"` with Jev's top 2 `choice` probability candidates so the user can pick one in a single click (immediately re-filtering with that chosen category).
+- **Safety / Constraint Guardrail (`has_hard_constraint.noul >= 0.70`):** Deterministically exclude trips where `safetyNotes.hasHighExposure === true` and add a clear reassurance badge (`✓ Filtered out steep/exposed routes`). Only trigger `specialistRecommended: true` if `0` safe matches remain (or offer an optional footer CTA for nuanced medical/family questions).
+- **Deterministic Filtering:** Filter `trips` where `trip.activities` overlaps the mapped catalog tags, `region` matches (unless `"unspecified"` or `region.confidence < 0.60`), and `Math.abs(trip.level - mappedLevel) <= 1`.
+- **Deterministic Calendar Check:** If `filterByCalendar === true`, keep only trips with at least one `departure` window not overlapping any busy block.
+- **Dynamic "Why This Matches You" Pills:** Attach deterministic trust badges to each returned trip card (e.g. `✓ Fits your free dates (15–18 Jul)`, `✓ Low exposure (height-friendly)`, `✓ Level 3 Moderate match`).
+- **Near-Miss Zero-Results Recovery:** If strict filtering returns `0` exact matches, deterministically relax one constraint at a time (e.g. trips matching activity/level outside free calendar dates, or matching region with adjacent difficulty) and label each near-miss clearly with what differs.
+
+## Step 4: Guided Hybrid UI (`src/app/page.tsx` + `/api/match`)
+- **Guided Free-Text + Quick-Start Chips:** Render a conversational search input with helpful placeholder copy plus **4 clickable starter chips** that populate and run realistic scenarios:
+  1. *"🌊 Relaxed coastal kayaking in Europe, scared of heights"* (high confidence + `has_hard_constraint` safety exclusion + trust pills)
+  2. *"🏔️ Challenging 5-day mountain trek in Europe, high fitness"* (high-difficulty Level 5 matching)
+  3. *"🤷 Not sure yet — something active for a long weekend"* (low-confidence `< 0.65` 1-click disambiguation branch)
+  4. *"❄️ Beginner-friendly winter snow adventure"* (Level 1–2 score + Snowshoeing)
+- **Hybrid Deterministic Toggle:** Add a `"Filter by my free calendar dates"` checkbox next to the search button displaying the mocked busy windows.
+- **Progressive Lead-Capture Fallback:** When `specialistRecommended` is true (or as an optional CTA at the bottom of results), include a lightweight inline email/question prompt (*"Want an Adventure Specialist to confirm suitability?"*) simulating high-intent Activate/Engagement lead capture.
