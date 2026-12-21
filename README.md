@@ -82,6 +82,7 @@ does exactly that. For this prototype I went the other way. The trade-off is tha
     3. Testing uncovered that region-only prompts like `"something in Europe"` hit the `activity.confidence < 0.65` gate before filtering by region, which I fixed so regional results still show while clarifying the activity.
 
 ## If I had more time
+- Activities, regions, difficulty levels etc. are currently hardcoded in both the jev schema and code. I could derive these values from the trips catalog and build the schema dynamically from them, so adding new values (like a new activity) would require no code change. New kinds of filters would still need rules though. 
 - Handle more than heights. Jev flags any hard constraint, but my code only acts on height exposure, so a fear of water gets flagged and then ignored. A better approach is to add a `constraint_type` question (height exposure, open water, confined spaces etc.) that maps to safety tags on each trip, so the exclusion stays deterministic. It's still a fixed list, so anything outside it would go to a specialist instead of being guessed at. This would need MBA's real trip data with host-supplied safety tags.
 - Real calendar OAuth integration instead of fixed constants
 - I know it wasn't required but it silently kills me that the app is so AI centric in terms of how it looks. I'd love to update that.
