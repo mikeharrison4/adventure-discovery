@@ -37,7 +37,7 @@ Next.js (App Router) + TypeScript prototype using TypeSafe's Jev (`typesafe/jev-
 ## Code style
 - Concise code, no speculative abstractions.
 - Prefer editing existing files over creating new ones.
-- Colocated Jest tests (`*.test.ts` next to the file), run with `pnpm test`. React Testing Library and jsdom arrive with the UI in Step 5.
+- Colocated Jest tests (`*.test.ts` / `*.test.tsx` next to the file), run with `pnpm test`. Tests run in Node by default; component tests opt into jsdom with a `/** @jest-environment jsdom */` docblock and use React Testing Library (role-based queries) with `@testing-library/user-event`. `jest.setup.ts` registers the jest-dom matchers.
 - Transform API shapes before they reach UI components.
 
 ## Commits
