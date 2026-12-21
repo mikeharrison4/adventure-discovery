@@ -13,6 +13,8 @@ Next.js (App Router) + TypeScript prototype using TypeSafe's Jev (`typesafe/jev-
 - Region confidence `< 0.60` → ignore region.
 - `has_hard_constraint.noul >= 0.70` → exclude `hasHighExposure` trips.
 - Level match: `|trip.level - mappedLevel| <= 1`, with the Jev score mapped as `Math.round(score) + 1`.
+- Near-misses: at most `MAX_NEAR_MISSES = 3`, relaxing one rule at a time in the order calendar → level (±2) → region. Never relax activity or the safety guardrail.
+- These live as exported named constants in `src/lib/matcher.ts`. Tests pin the boundaries, so changing one means updating the tests and this file.
 
 ## UX rules
 - No dead ends: low confidence leads to one-click clarification; zero matches lead to labelled near-misses.
