@@ -10,6 +10,8 @@ export const REGION_CONFIDENCE_MIN = 0.6;
 export const HARD_CONSTRAINT_MIN = 0.7;
 export const LEVEL_TOLERANCE = 1;
 export const MAX_NEAR_MISSES = 3;
+/** In clarify mode, a region named at least this confidently still shows its trips. */
+export const REGION_CLARIFY_MIN = 0.8;
 
 export interface MatchInput {
   classification: JevClassification;
@@ -35,7 +37,14 @@ export interface NearMiss extends TripMatch {
 }
 
 export type MatchResult =
-  | { mode: "clarify"; classification: JevClassification; candidates: JevActivity[] }
+  | {
+      mode: "clarify";
+      classification: JevClassification;
+      candidates: JevActivity[];
+      /** Trips for a confidently named region (and the level/safety/calendar rules), shown while the user narrows down. */
+      matches: TripMatch[];
+      notices: string[];
+    }
   | {
       mode: "results";
       matches: TripMatch[];
@@ -45,7 +54,8 @@ export type MatchResult =
     };
 
 interface Criteria {
-  tags: string[];
+  /** `null` means the activity isn't known yet (clarify mode), so there's no activity filter. */
+  tags: string[] | null;
   regions: MbaRegion[] | null;
   level: MbaLevel | null;
   avoidExposure: boolean;
@@ -65,7 +75,7 @@ const clashes = ({ startDate, endDate }: DepartureDate, blocks: BusyBlock[]) =>
 function select(data: MatchData, c: Criteria, relax?: Relaxation) {
   return data.trips.flatMap((trip) => {
     if (c.avoidExposure && trip.safetyNotes.hasHighExposure) return [];
-    if (!trip.activities.some((activity) => c.tags.includes(activity))) return [];
+    if (c.tags && !trip.activities.some((activity) => c.tags?.includes(activity))) return [];
     if (relax !== "region" && c.regions && !c.regions.includes(trip.region)) return [];
 
     const tolerance = relax === "level" ? LEVEL_TOLERANCE + 1 : LEVEL_TOLERANCE;
@@ -80,7 +90,9 @@ function select(data: MatchData, c: Criteria, relax?: Relaxation) {
 
 function buildPills(trip: MbaTrip, freeDepartures: DepartureDate[], c: Criteria, relax?: Relaxation) {
   // The activity is never relaxed, so it always applies. The region only when it was actually used and not relaxed.
-  const pills = trip.activities.filter((activity) => c.tags.includes(activity)).map((activity) => `✓ ${activity}`);
+  const pills = (c.tags ? trip.activities.filter((activity) => c.tags?.includes(activity)) : []).map(
+    (activity) => `✓ ${activity}`,
+  );
   if (c.regions && relax !== "region") pills.push(`✓ ${trip.region}`);
   const levelName = `Level ${trip.level} ${LEVEL_LABELS[trip.level]}`;
 
@@ -136,37 +148,50 @@ export function matchTrips(
   { classification, filterByCalendar, activity }: MatchInput,
   data: MatchData = { trips, busyBlocks },
 ): MatchResult {
+  const { region, level, hardConstraint } = classification;
+  const base: Criteria = {
+    tags: null,
+    regions: region && region.confidence >= REGION_CONFIDENCE_MIN ? REGION_TAGS[region.key] : null,
+    level,
+    avoidExposure: hardConstraint !== null && hardConstraint >= HARD_CONSTRAINT_MIN,
+    calendar: filterByCalendar,
+  };
+  const notices = base.avoidExposure ? ["✓ Filtered out steep/exposed routes"] : [];
+  const toMatches = (c: Criteria) =>
+    select(data, c).map(({ trip, freeDepartures }) => ({
+      trip,
+      freeDepartures,
+      pills: buildPills(trip, freeDepartures, c),
+    }));
+
   let chosen = activity;
 
   if (!chosen) {
     const detected = classification.activity;
     if (!detected || detected.confidence < ACTIVITY_CONFIDENCE_MIN) {
       const top = detected?.candidates.map((candidate) => candidate.key) ?? [];
-      return { mode: "clarify", classification, candidates: top.length >= 2 ? top : ALL_ACTIVITIES };
+      // The activity is unknown, but a confidently named region can still show relevant trips
+      // (with the same level, safety and calendar rules) while the user narrows down.
+      const regional = region && base.regions && region.confidence >= REGION_CLARIFY_MIN ? toMatches(base) : [];
+      return {
+        mode: "clarify",
+        classification,
+        candidates: top.length >= 2 ? top : ALL_ACTIVITIES,
+        matches: regional,
+        notices: regional.length > 0 ? notices : [],
+      };
     }
     chosen = detected.key;
   }
 
-  const { region, level, hardConstraint } = classification;
-  const criteria: Criteria = {
-    tags: ACTIVITY_TAGS[chosen],
-    regions: region && region.confidence >= REGION_CONFIDENCE_MIN ? REGION_TAGS[region.key] : null,
-    level,
-    avoidExposure: hardConstraint !== null && hardConstraint >= HARD_CONSTRAINT_MIN,
-    calendar: filterByCalendar,
-  };
-
-  const matches = select(data, criteria).map(({ trip, freeDepartures }) => ({
-    trip,
-    freeDepartures,
-    pills: buildPills(trip, freeDepartures, criteria),
-  }));
+  const criteria: Criteria = { ...base, tags: ACTIVITY_TAGS[chosen] };
+  const matches = toMatches(criteria);
 
   return {
     mode: "results",
     matches,
     nearMisses: matches.length === 0 ? findNearMisses(data, criteria) : [],
-    notices: criteria.avoidExposure ? ["✓ Filtered out steep/exposed routes"] : [],
+    notices,
     specialistRecommended: criteria.avoidExposure && matches.length === 0,
   };
 }

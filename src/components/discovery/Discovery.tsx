@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { JevActivity } from "@/lib/jev";
 import { ClarifyPrompt } from "./ClarifyPrompt";
-import { Results } from "./Results";
+import { ClarifyMatches, Results } from "./Results";
 import { SearchForm } from "./SearchForm";
 import { SpecialistPrompt } from "./SpecialistPrompt";
 import { useMatch, type MatchResponse } from "./useMatch";
@@ -56,14 +56,17 @@ export function Discovery() {
             <SpecialistPrompt />
           </>
         ) : response?.result.mode === "clarify" ? (
-          <ClarifyPrompt
-            candidates={response.result.candidates}
-            disabled={match.isPending}
-            onPick={(activity) => {
-              setPicked(activity);
-              rematch({ filterByCalendar, activity });
-            }}
-          />
+          <div className={match.isPending ? "opacity-60" : undefined}>
+            <ClarifyPrompt
+              candidates={response.result.candidates}
+              disabled={match.isPending}
+              onPick={(activity) => {
+                setPicked(activity);
+                rematch({ filterByCalendar, activity });
+              }}
+            />
+            <ClarifyMatches result={response.result} />
+          </div>
         ) : response ? (
           <div className={match.isPending ? "opacity-60" : undefined}>
             <Results result={response.result} filterByCalendar={filterByCalendar} />
